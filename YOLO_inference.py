@@ -17,21 +17,14 @@ bindings = []
 
 
 class YoloTRT():
-    def __init__(self, library, engine, conf, yolo_ver):
+    def __init__(self, library, engine, conf, yolo_ver, categories):
         self.CONF_THRESH = conf 
         self.IOU_THRESHOLD = 0.4
         self.LEN_ALL_RESULT = 38001
         self.LEN_ONE_RESULT = 38
         self.yolo_version = yolo_ver
-        self.categories = ["person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat", "traffic light",
-            "fire hydrant", "stop sign", "parking meter", "bench", "bird", "cat", "dog", "horse", "sheep", "cow",
-            "elephant", "bear", "zebra", "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee",
-            "skis", "snowboard", "sports ball", "kite", "baseball bat", "baseball glove", "skateboard", "surfboard",
-            "tennis racket", "bottle", "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple",
-            "sandwich", "orange", "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch",
-            "potted plant", "bed", "dining table", "toilet", "tv", "laptop", "mouse", "remote", "keyboard", "cell phone",
-            "microwave", "oven", "toaster", "sink", "refrigerator", "book", "clock", "vase", "scissors", "teddy bear",
-            "hair drier", "toothbrush"]
+        # Must match the class order of the dataset the engine was trained on.
+        self.categories = list(categories)
         
         TRT_LOGGER = trt.Logger(trt.Logger.INFO)
 
@@ -59,6 +52,9 @@ class YoloTRT():
             else:
                 host_outputs.append(host_mem)
                 cuda_outputs.append(cuda_mem)
+
+        # Creating the execution context is slow, so do it once instead of per frame.
+        self.context = self.engine.create_execution_context()
 
     def PreProcessImg(self, img):
         image_raw = img
@@ -91,7 +87,6 @@ class YoloTRT():
         input_image, image_raw, origin_h, origin_w = self.PreProcessImg(img)
         np.copyto(host_inputs[0], input_image.ravel())
         stream = cuda.Stream()
-        self.context = self.engine.create_execution_context()
         cuda.memcpy_htod_async(cuda_inputs[0], host_inputs[0], stream)
         t1 = time.time()
         self.context.execute_async(self.batch_size, bindings, stream_handle=stream.handle)

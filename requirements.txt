@@ -1,0 +1,5 @@
+# Jetson Nano (JetPack 4.6): TensorRT, PyCUDA and OpenCV come with JetPack.
+# Install the rest with: pip3 install -r requirements.txt
+numpy
+pyserial
+pycuda
